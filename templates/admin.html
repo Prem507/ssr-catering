@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Admin - SSR Catering Orders{% endblock %}
+{% block content %}
+<div class="admin-page container">
+  <div class="admin-header">
+    <h1 class="page-title">Orders Dashboard</h1>
+    <div class="admin-nav-btns">
+      <a href="{{ url_for('admin_menu') }}" class="btn-admin-nav">Menu &amp; Settings</a>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card"><span class="stat-num">{{ orders|length }}</span><span class="stat-label">Total Orders</span></div>
+    <div class="stat-card green"><span class="stat-num">{{ orders|selectattr("status","equalto","Confirmed")|list|length }}</span><span class="stat-label">Confirmed</span></div>
+    <div class="stat-card gold"><span class="stat-num">{{ orders|selectattr("status","equalto","Completed")|list|length }}</span><span class="stat-label">Completed</span></div>
+    <div class="stat-card red"><span class="stat-num">{{ orders|selectattr("status","equalto","Pending")|list|length }}</span><span class="stat-label">Pending</span></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-row">
+    <button class="tab-btn active" onclick="showAdminTab('tab-all', this)">📋 All ({{ orders|length }})</button>
+    <button class="tab-btn" onclick="showAdminTab('tab-function', this)">🎉 Function ({{ function_orders|length }})</button>
+    <button class="tab-btn" onclick="showAdminTab('tab-booking', this)">🍽️ Catering Booking ({{ booking_orders|length }})</button>
+    <button class="tab-btn" onclick="showAdminTab('tab-plate', this)">🍃 Per-Leaf ({{ plate_orders|length }})</button>
+    <button class="tab-btn" onclick="showAdminTab('tab-products', this)">🛍️ Products ({{ product_orders|length }})</button>
+  </div>
+
+  <div id="tab-all" class="tab-content active">{{ render_orders(orders) }}</div>
+  <div id="tab-function" class="tab-content" style="display:none">{{ render_orders(function_orders) }}</div>
+  <div id="tab-booking" class="tab-content" style="display:none">{{ render_orders(booking_orders) }}</div>
+  <div id="tab-plate" class="tab-content" style="display:none">{{ render_orders(plate_orders) }}</div>
+  <div id="tab-products" class="tab-content" style="display:none">{{ render_orders(product_orders) }}</div>
+</div>
+{% endblock %}
+
+{% macro render_orders(order_list) %}
+  {% if order_list %}
+  <div class="orders-list">
+    {% for order in order_list %}
+    <div class="order-card status-{{ order.status.lower().replace(' ','-') }}">
+      <div class="order-card-header">
+        <div>
+          <span class="order-id">#{{ order.id }}</span>
+          <span class="order-name">{{ order.name }}</span>
+          <span class="order-type-tag">{{ order.order_type or "Function Order" }}</span>
+        </div>
+        <div class="order-meta">
+          <span class="order-date">{{ order.event_date }}</span>
+          <span class="badge status-{{ order.status.lower().replace(' ','-') }}">{{ order.status }}</span>
+        </div>
+      </div>
+
+      <div class="order-card-body">
+        <div class="order-info-grid">
+          <div><strong>Phone:</strong> <a href="tel:{{ order.phone }}">{{ order.phone }}</a></div>
+          <div><strong>Function:</strong> {{ order.event_type or "Not specified" }}</div>
+          <div><strong>Guests:</strong> {{ order.guests or "Not specified" }}</div>
+          <div><strong>Address:</strong> {{ (order.address[:45] + "...") if order.address|length > 45 else (order.address or "Not given") }}</div>
+        </div>
+
+        {% if order.event_pkg %}
+        <div class="pkg-summary">
+          <strong>{{ order.event_pkg.icon }} Package:</strong> {{ order.event_pkg.name }}
+        </div>
+        {% endif %}
+
+        {% if order.selected_items %}
+        <div class="order-items-list" style="margin:8px 0">
+          {% for n in order.selected_items %}
+          <span class="item-tag">✅ {{ n }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if order.leaf_items %}
+        <div class="order-items-list" style="margin:8px 0">
+          {% for n in order.leaf_items %}
+          <span class="item-tag leaf-tag">🍃 {{ n }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if order.custom_items %}
+        <div class="order-items-list" style="margin:8px 0">
+          {% for n in order.custom_items %}
+          <span class="item-tag custom-tag">➕ {{ n }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if order.product_cart %}
+        <div class="order-items-list">
+          {% for p in order.product_cart %}
+          <span class="item-tag product-tag">🛍️ {{ p.name }} ×{{ p.qty }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if order.notes %}<p class="order-notes">📝 {{ order.notes }}</p>{% endif %}
+
+        <div class="order-card-footer">
+          <div>
+            {% if order.budget %}
+              <span style="color:var(--gold-light);font-size:.88rem">💰 Budget: {{ order.budget }}</span>
+            {% else %}
+              <span style="color:var(--text-muted);font-size:.85rem">💰 Rate: To discuss on call</span>
+            {% endif %}
+            {% if order.quote %}
+              <span style="color:#27ae60;font-weight:700;margin-left:12px">✅ Quoted: {{ order.quote }}</span>
+            {% endif %}
+          </div>
+          <div class="order-actions">
+            {% if order.order_type == "Per-Leaf Catering" %}
+            <a href="{{ url_for('plate_price', order_id=order.id) }}" class="btn-grocery" style="background:linear-gradient(135deg,#c8963e,#f0c040);color:#1a0800">💰 Set Quote</a>
+            {% endif %}
+            <a href="{{ url_for('grocery', order_id=order.id) }}" class="btn-grocery" target="_blank">Grocery List</a>
+            <a href="https://wa.me/91{{ order.phone }}" target="_blank" class="btn-grocery" style="background:#25D366;color:#fff">💬 WhatsApp</a>
+            <div class="status-btns">
+              <button onclick="updateStatus({{ order.id }}, 'Confirmed')" class="btn-confirm">Confirm</button>
+              <button onclick="updateStatus({{ order.id }}, 'Completed')" class="btn-complete">Done</button>
+              <button onclick="updateStatus({{ order.id }}, 'Cancelled')" class="btn-cancel">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="order-timestamp">Received: {{ order.timestamp }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="no-orders"><p>No orders in this category yet.</p></div>
+  {% endif %}
+{% endmacro %}
+
+{% block extra_js %}
+<script>
+function updateStatus(id, status) {
+  fetch('/admin/update_status', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({id:id, status:status})
+  }).then(function(r){ return r.json(); }).then(function(d){ if(d.success) location.reload(); });
+}
+
+function showAdminTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(function(t){ t.style.display='none'; t.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById(id).style.display='block';
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+{% endblock %}

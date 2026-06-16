@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Per-Leaf Catering - SSR Catering{% endblock %}
+{% block content %}
+<div class="plate-page container">
+  <h1 class="page-title">🍃 Per-Leaf Catering Booking</h1>
+  <p class="page-sub">Tick the items you want on the banana leaf. No quantities or rates — we will discuss and quote you!</p>
+
+  <form method="POST" action="{{ url_for('plate_catering') }}" id="plateForm">
+    <input type="hidden" name="leaf_items_data" id="leaf_items_data">
+
+    <div class="order-layout">
+      <div class="order-left">
+        <div class="step-box">
+          <h2 class="step-title">🍃 Leaf Items — Check / Uncheck</h2>
+          <p class="step-sub">Select what you want. Add new items below. No qty/unit needed — just the list.</p>
+
+          <div id="leaf-checklist">
+            {% for li in leaf_items %}
+            <label class="check-item veg-check">
+              <input type="checkbox" class="leaf-checkbox" data-name="{{ li.item }}" onchange="updateLeafPreview()">
+              <span class="check-label">{{ li.item }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Add own items -->
+        <div class="step-box">
+          <h2 class="step-title">➕ Add Your Own Leaf Item</h2>
+          <p class="step-sub">Not in the list? Add it here. Save to confirm, Discard to remove.</p>
+          <div id="leaf-custom-area"></div>
+          <button type="button" class="btn-add-leaf" onclick="addLeafCustomRow()">+ Add Item</button>
+        </div>
+      </div>
+
+      <div class="order-right">
+        <!-- Leaf preview — no prices -->
+        <div class="cart-box" style="position:sticky;top:80px">
+          <h2>🍃 Selected Leaf Items</h2>
+          <div id="leaf-preview"><p class="cart-empty">No items selected yet</p></div>
+          <p style="font-size:.78rem;color:var(--text-muted);margin-top:12px">
+            💡 Price will be quoted by SSR Catering after reviewing your list.
+          </p>
+        </div>
+
+        <!-- Details form -->
+        <div class="form-box">
+          <h2>Your Details</h2>
+          <div class="form-group"><label>Name *</label><input type="text" name="name" placeholder="Full name" required></div>
+          <div class="form-group"><label>Phone *</label><input type="tel" name="phone" placeholder="10-digit mobile" pattern="[0-9]{10}" required></div>
+          <div class="form-group"><label>Event Date *</label><input type="date" name="event_date" id="event_date_input" required></div>
+          <div class="form-group"><label>Function Type</label><input type="text" name="event_type" placeholder="e.g. Wedding, Sadavinai..."></div>
+          <div class="form-group"><label>Number of Guests *</label><input type="number" name="guests" placeholder="How many people" min="1" required></div>
+          <div class="form-group"><label>Event Address</label><textarea name="address" placeholder="Full venue address" rows="3"></textarea></div>
+          <div class="form-group">
+            <label>Your Expected Total / Budget</label>
+            <input type="text" name="budget" placeholder="e.g. ₹1,00,000 or Leave blank">
+            <small style="color:var(--text-muted);font-size:.78rem">Optional — leave blank and we will discuss</small>
+          </div>
+          <div class="form-group"><label>Special Notes</label><textarea name="notes" placeholder="Any special requests..." rows="2"></textarea></div>
+          <button type="submit" class="btn-submit btn-whatsapp" onclick="return preparePlateSubmit()">
+            📱 Submit & Send to WhatsApp
+          </button>
+          <p class="form-note">Our team will review your leaf list and contact you with a quote.</p>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var leafCustomItems = [];
+
+window.addEventListener('DOMContentLoaded', function() {
+  var d = new Date(); d.setDate(d.getDate()+1);
+  document.getElementById('event_date_input').min = d.toISOString().split('T')[0];
+});
+
+function updateLeafPreview() {
+  var checked = Array.from(document.querySelectorAll('.leaf-checkbox:checked')).map(function(cb){ return cb.dataset.name; });
+  var custom  = leafCustomItems.filter(Boolean);
+  var all     = checked.concat(custom);
+  var preview = document.getElementById('leaf-preview');
+  if (all.length === 0) {
+    preview.innerHTML = '<p class="cart-empty">No items selected yet</p>';
+  } else {
+    preview.innerHTML = all.map(function(n,i){
+      return '<div class="cart-row"><span>'+(i < checked.length ? '🍃' : '➕')+' '+n+'</span></div>';
+    }).join('');
+  }
+}
+
+function addLeafCustomRow() {
+  var idx = leafCustomItems.length;
+  leafCustomItems.push('');
+  var area = document.getElementById('leaf-custom-area');
+  var div = document.createElement('div');
+  div.className = 'custom-edit-row';
+  div.dataset.idx = idx;
+  div.innerHTML =
+    '<input class="ci-input" placeholder="Leaf item name (e.g. Appam, Idiyappam)" oninput="leafCustomItems['+idx+']=this.value.trim()">' +
+    '<div class="ci-btns">' +
+    '<button type="button" class="btn-save-ci" onclick="saveLeafRow(this)">Save</button>' +
+    '<button type="button" class="btn-discard-ci" onclick="discardLeafRow('+idx+',this)">Discard</button>' +
+    '</div>';
+  area.appendChild(div);
+  div.querySelector('.ci-input').focus();
+}
+
+function saveLeafRow(btn) {
+  var row = btn.closest('.custom-edit-row');
+  var val = row.querySelector('.ci-input').value.trim();
+  var idx = parseInt(row.dataset.idx);
+  if (!val) { alert('Please enter an item name'); return; }
+  leafCustomItems[idx] = val;
+  row.innerHTML =
+    '<span class="ci-saved-tag">➕ '+val+'</span>' +
+    '<div class="ci-btns">' +
+    '<button type="button" class="btn-discard-ci" onclick="discardLeafRow('+idx+',this)">✕ Remove</button>' +
+    '</div>';
+  updateLeafPreview();
+}
+
+function discardLeafRow(idx, btn) {
+  leafCustomItems[idx] = '';
+  btn.closest('.custom-edit-row').remove();
+  updateLeafPreview();
+}
+
+function preparePlateSubmit() {
+  var checked = Array.from(document.querySelectorAll('.leaf-checkbox:checked')).map(function(cb){ return cb.dataset.name; });
+  var custom  = leafCustomItems.filter(Boolean);
+  var all     = checked.concat(custom);
+  if (all.length === 0) { alert('Please select at least one leaf item!'); return false; }
+  document.getElementById('leaf_items_data').value = JSON.stringify(all);
+  return true;
+}
+</script>
+{% endblock %}

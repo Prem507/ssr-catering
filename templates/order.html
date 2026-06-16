@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Function Order - SSR Catering{% endblock %}
+{% block content %}
+<div class="order-page container">
+  <h1 class="page-title">📋 Place Your Function Order</h1>
+  <p class="page-sub">Select your function type and tick the food items you want — no pricing shown, we discuss rates on call.</p>
+
+  <form method="POST" action="{{ url_for('order') }}" id="orderForm">
+    <input type="hidden" name="selected_items_data" id="selected_items_data">
+    <input type="hidden" name="event_data"          id="event_data">
+    <input type="hidden" name="custom_items_data"   id="custom_items_data">
+    <input type="hidden" name="leaf_items_data"     id="leaf_items_data" value="[]">
+
+    <div class="order-layout">
+      <div class="order-left">
+
+        <!-- Step 1: Function Type -->
+        <div class="step-box">
+          <h2 class="step-title">Step 1 — Function Type</h2>
+          <div class="event-selector">
+            <div class="event-opt active" data-event="none" onclick="selectEvent(this,null)">
+              <span class="ev-opt-icon">✕</span>
+              <span>No Package<br><small>Items only</small></span>
+            </div>
+            {% for ev in events %}
+            <div class="event-opt" data-event="{{ ev.id }}" onclick="selectEvent(this,{{ ev|tojson }})">
+              <span class="ev-opt-icon">{{ ev.icon }}</span>
+              <span>{{ ev.name }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          <div id="event-preview" style="display:none" class="event-preview-box">
+            <h3 id="ev-title"></h3>
+            <p id="ev-desc" class="ev-desc-text"></p>
+            <p class="plate-no-price-note">🍃 This package includes a full banana leaf arrangement — items listed below. Price discussed on call.</p>
+          </div>
+        </div>
+
+        <!-- Step 2: Veg Items -->
+        <div class="step-box">
+          <h2 class="step-title">Step 2 — 🟢 Veg Items</h2>
+          <p class="step-sub">Tick items you want — no rates shown here.</p>
+          <div class="cat-type-badge veg-badge" style="margin-bottom:12px">🟢 Vegetarian</div>
+          {% for category in menu %}{% if category.type == 'veg' and 'Snack' not in category.category and 'Extra' not in category.category %}
+          {% for item in category.dishes %}
+          <label class="check-item veg-check">
+            <input type="checkbox" class="item-checkbox" data-name="{{ item.name }}" onchange="updateSelected()">
+            <span class="check-label">{{ item.name }}</span>
+            <span class="check-desc">{{ item.desc }}</span>
+          </label>
+          {% endfor %}
+          {% break %}{% endif %}{% endfor %}
+        </div>
+
+        <!-- Step 3: Non-Veg Items -->
+        <div class="step-box">
+          <h2 class="step-title">Step 3 — 🔴 Non-Veg Items</h2>
+          <p class="step-sub">Tick items you want — no rates shown here.</p>
+          <div class="cat-type-badge nonveg-badge" style="margin-bottom:12px">🔴 Non-Vegetarian</div>
+          {% for category in menu %}{% if category.type == 'non_veg' %}
+          {% for item in category.dishes %}
+          <label class="check-item nonveg-check">
+            <input type="checkbox" class="item-checkbox" data-name="{{ item.name }}" onchange="updateSelected()">
+            <span class="check-label">{{ item.name }}</span>
+            <span class="check-desc">{{ item.desc }}</span>
+          </label>
+          {% endfor %}
+          {% break %}{% endif %}{% endfor %}
+        </div>
+
+        <!-- Step 4: Snacks & Extras -->
+        <div class="step-box">
+          <h2 class="step-title">Step 4 — 🍿 Snacks & Extras</h2>
+          {% for category in menu %}{% if 'Snack' in category.category or 'Extra' in category.category %}
+          {% for item in category.dishes %}
+          <label class="check-item veg-check">
+            <input type="checkbox" class="item-checkbox" data-name="{{ item.name }}" onchange="updateSelected()">
+            <span class="check-label">{{ item.name }}</span>
+            <span class="check-desc">{{ item.desc }}</span>
+          </label>
+          {% endfor %}
+          {% break %}{% endif %}{% endfor %}
+        </div>
+
+        <!-- Step 5: Add own items -->
+        <div class="step-box">
+          <h2 class="step-title">Step 5 — ➕ Add Your Own Items</h2>
+          <p class="step-sub">Type item names. Click Save to add. Discard to remove.</p>
+          <div id="custom-items-area"></div>
+          <button type="button" class="btn-add-leaf" onclick="addCustomRow()">+ Add Item</button>
+        </div>
+
+      </div><!-- /order-left -->
+
+      <div class="order-right">
+        <!-- Summary — no prices, no totals -->
+        <div class="cart-box" style="position:sticky;top:80px">
+          <h2>📋 Your Selection</h2>
+          <div id="pkg-preview" style="display:none" class="cart-section-label"></div>
+          <div id="selected-list"><p class="cart-empty">No items selected yet</p></div>
+          <div id="custom-selected-list"></div>
+          <p style="font-size:.78rem;color:var(--text-muted);margin-top:14px;border-top:1px solid #3a2510;padding-top:10px">
+            💰 Rates will be discussed and confirmed on call — no pricing shown here.
+          </p>
+        </div>
+
+        <!-- Details form -->
+        <div class="form-box">
+          <h2>Your Details</h2>
+          <div class="form-group"><label>Name *</label><input type="text" name="name" placeholder="Full name" required></div>
+          <div class="form-group"><label>Phone *</label><input type="tel" name="phone" placeholder="10-digit mobile" pattern="[0-9]{10}" required></div>
+          <div class="form-group"><label>Event Date *</label><input type="date" name="event_date" id="event_date_input" required></div>
+          <div class="form-group"><label>Function Type</label><input type="text" name="event_type" id="event_type_input" placeholder="Auto-filled above" readonly style="opacity:.7"></div>
+          <div class="form-group"><label>Number of Guests</label><input type="number" name="guests" placeholder="How many people" min="1"></div>
+          <div class="form-group"><label>Event Address</label><textarea name="address" placeholder="Full venue address" rows="3"></textarea></div>
+          <div class="form-group">
+            <label>Your Expected Total / Budget</label>
+            <input type="text" name="budget" placeholder="e.g. ₹50,000 or Leave blank — we discuss">
+            <small style="color:var(--text-muted);font-size:.78rem">Optional — you can leave this blank</small>
+          </div>
+          <div class="form-group"><label>Special Notes</label><textarea name="notes" placeholder="Any special requests..." rows="2"></textarea></div>
+          <button type="submit" class="btn-submit" onclick="return prepareSubmit()">
+            📱 Submit & Send to WhatsApp
+          </button>
+          <p class="form-note">✅ After submitting, we will call you to confirm and discuss rates.</p>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var selectedEvent = null;
+var customItems = [];
+
+window.addEventListener('DOMContentLoaded', function() {
+  var d = new Date(); d.setDate(d.getDate()+1);
+  document.getElementById('event_date_input').min = d.toISOString().split('T')[0];
+  var evId = new URLSearchParams(location.search).get('event');
+  if (evId) {
+    var el = document.querySelector('.event-opt[data-event="'+evId+'"]');
+    if (el) el.click();
+  }
+});
+
+function selectEvent(el, evData) {
+  document.querySelectorAll('.event-opt').forEach(function(e){ e.classList.remove('active'); });
+  el.classList.add('active');
+  selectedEvent = evData;
+  var preview = document.getElementById('event-preview');
+  var pkgPrev = document.getElementById('pkg-preview');
+  if (!evData) {
+    preview.style.display='none';
+    pkgPrev.style.display='none';
+    document.getElementById('event_type_input').value='';
+  } else {
+    document.getElementById('ev-title').textContent = evData.icon+' '+evData.name;
+    document.getElementById('ev-desc').textContent  = evData.desc;
+    document.getElementById('event_type_input').value = evData.name;
+    preview.style.display='block';
+    pkgPrev.style.display='block';
+    pkgPrev.textContent = '📦 '+evData.icon+' '+evData.name;
+  }
+}
+
+function updateSelected() {
+  var checked = Array.from(document.querySelectorAll('.item-checkbox:checked')).map(function(cb){ return cb.dataset.name; });
+  var el = document.getElementById('selected-list');
+  if (checked.length === 0 && customItems.filter(Boolean).length === 0) {
+    el.innerHTML = '<p class="cart-empty">No items selected yet</p>';
+  } else {
+    el.innerHTML = checked.length === 0 ? '' :
+      checked.map(function(n){ return '<div class="cart-row"><span>✅ '+n+'</span></div>'; }).join('');
+  }
+}
+
+function addCustomRow() {
+  var idx = customItems.length;
+  customItems.push('');
+  var area = document.getElementById('custom-items-area');
+  var div = document.createElement('div');
+  div.className = 'custom-edit-row';
+  div.dataset.idx = idx;
+  div.innerHTML =
+    '<input class="ci-input" placeholder="Food item name" oninput="customItems['+idx+']=this.value.trim()">' +
+    '<div class="ci-btns">' +
+    '<button type="button" class="btn-save-ci" onclick="saveCustomRow(this)">Save</button>' +
+    '<button type="button" class="btn-discard-ci" onclick="discardCustomRow('+idx+',this)">Discard</button>' +
+    '</div>';
+  area.appendChild(div);
+  div.querySelector('.ci-input').focus();
+}
+
+function saveCustomRow(btn) {
+  var row = btn.closest('.custom-edit-row');
+  var val = row.querySelector('.ci-input').value.trim();
+  var idx = parseInt(row.dataset.idx);
+  if (!val) { alert('Please enter an item name'); return; }
+  customItems[idx] = val;
+  row.innerHTML =
+    '<span class="ci-saved-tag">➕ '+val+'</span>' +
+    '<div class="ci-btns"><button type="button" class="btn-discard-ci" onclick="discardCustomRow('+idx+',this)">✕ Remove</button></div>';
+  renderCustomSelected();
+}
+
+function discardCustomRow(idx, btn) {
+  customItems[idx] = '';
+  btn.closest('.custom-edit-row').remove();
+  renderCustomSelected();
+  updateSelected();
+}
+
+function renderCustomSelected() {
+  var active = customItems.filter(Boolean);
+  var el = document.getElementById('custom-selected-list');
+  if (active.length === 0) { el.innerHTML = ''; return; }
+  el.innerHTML = '<div class="cart-section-label" style="margin-top:10px">➕ Your Items</div>' +
+    active.map(function(n){ return '<div class="cart-row"><span>➕ '+n+'</span></div>'; }).join('');
+  updateSelected();
+}
+
+function prepareSubmit() {
+  var selected = Array.from(document.querySelectorAll('.item-checkbox:checked')).map(function(cb){ return cb.dataset.name; });
+  var custom   = customItems.filter(Boolean);
+  if (!selectedEvent && selected.length === 0 && custom.length === 0) {
+    alert('Please select a function type or at least one food item!'); return false;
+  }
+  document.getElementById('selected_items_data').value = JSON.stringify(selected);
+  document.getElementById('custom_items_data').value   = JSON.stringify(custom);
+  document.getElementById('event_data').value          = JSON.stringify(selectedEvent);
+  return true;
+}
+</script>
+{% endblock %}

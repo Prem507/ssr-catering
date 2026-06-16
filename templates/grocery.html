@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Grocery List - Order #{{ order.id }}{% endblock %}
+{% block extra_css %}
+<style>
+@media print {
+  .navbar, footer, .no-print { display: none !important; }
+  body { background: white !important; color: black !important; }
+  .grocery-card { border: 1px solid #ccc !important; box-shadow: none !important; }
+  .grocery-card * { color: black !important; }
+  .print-header { display: block !important; }
+}
+.print-header { display: none; text-align: center; margin-bottom: 20px; }
+.print-header h2 { font-size: 1.5rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="grocery-page container">
+
+  <div class="print-header">
+    <h2>SSR Catering Service — Grocery List</h2>
+    <p>Order #{{ order.id }} | {{ order.name }} | {{ order.event_date }}</p>
+  </div>
+
+  <div class="grocery-topbar no-print">
+    <div>
+      <h1 class="page-title">🛒 Grocery List</h1>
+      <p class="page-sub">Order #{{ order.id }} — {{ order.name }} — {{ order.event_type }} — {{ guests }} guests</p>
+    </div>
+    <button onclick="window.print()" class="btn-print">🖨️ Print List</button>
+  </div>
+
+  <div class="grocery-grid">
+
+    <!-- Order Info Card -->
+    <div class="grocery-card info-card">
+      <h2>📋 Order Details</h2>
+      <table class="info-table">
+        <tr><td>Customer</td><td><strong>{{ order.name }}</strong></td></tr>
+        <tr><td>Phone</td><td>{{ order.phone }}</td></tr>
+        <tr><td>Event Date</td><td><strong>{{ order.event_date }}</strong></td></tr>
+        <tr><td>Function</td><td>{{ order.event_type or "—" }}</td></tr>
+        <tr><td>Guests</td><td><strong>{{ guests }}</strong></td></tr>
+        <tr><td>Address</td><td>{{ order.address or "—" }}</td></tr>
+        {% if order.notes %}
+        <tr><td>Notes</td><td><em>{{ order.notes }}</em></td></tr>
+        {% endif %}
+        <tr><td>Estimate</td><td><strong>Rs.{{ order.total }}</strong></td></tr>
+      </table>
+    </div>
+
+    <!-- Leaf items if event package -->
+    {% if order.event_pkg %}
+    <div class="grocery-card leaf-card">
+      <h2>🍃 Banana Leaf Items ({{ order.event_pkg.name }})</h2>
+      <p class="leaf-sub">Items served per leaf for {{ guests }} guests</p>
+      <table class="grocery-table">
+        <thead><tr><th>Item</th><th>Per Head</th><th>Total for {{ guests }} guests</th><th>Unit</th></tr></thead>
+        <tbody>
+          {% for li in order.event_pkg.leaf_items %}
+          <tr>
+            <td>{{ li.item }}</td>
+            <td>{{ li.qty_per_head }}</td>
+            <td><strong>{{ "%.2f"|format(li.qty_per_head * guests) }}</strong></td>
+            <td>{{ li.unit }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    <!-- Full Grocery List -->
+    <div class="grocery-card main-grocery">
+      <h2>🧺 Total Grocery Required</h2>
+      <p class="leaf-sub">Combined ingredients from package + extra items</p>
+      {% if grocery %}
+      <table class="grocery-table">
+        <thead><tr><th>Ingredient</th><th>Total Quantity</th><th>Unit</th><th>Got it?</th></tr></thead>
+        <tbody>
+          {% for name, info in grocery.items()|sort %}
+          <tr>
+            <td>{{ name }}</td>
+            <td><strong>{{ "%.2f"|format(info.qty) }}</strong></td>
+            <td>{{ info.unit }}</td>
+            <td><input type="checkbox" class="grocery-check" style="width:20px;height:20px;cursor:pointer"></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p style="color:#888;font-style:italic">No grocery breakdown available for this order.</p>
+      {% endif %}
+    </div>
+
+    <!-- Extra cart items -->
+    {% if order.cart %}
+    <div class="grocery-card">
+      <h2>🍽️ Extra Items Ordered</h2>
+      <table class="grocery-table">
+        <thead><tr><th>Item</th><th>Qty</th><th>Price Each</th><th>Total</th></tr></thead>
+        <tbody>
+          {% for item in order.cart %}
+          <tr>
+            <td>{{ item.name }}</td>
+            <td>{{ item.qty }}</td>
+            <td>Rs.{{ item.price }}</td>
+            <td><strong>Rs.{{ item.price * item.qty }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <div class="grocery-footer no-print">
+    <a href="{{ url_for('admin') }}" class="btn-secondary">← Back to Orders</a>
+    <button onclick="window.print()" class="btn-print">🖨️ Print Grocery List</button>
+  </div>
+</div>
+{% endblock %}

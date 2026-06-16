@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Catering Booking - SSR Catering{% endblock %}
+{% block content %}
+<div class="booking-select-page container">
+  <h1 class="page-title">{{ t('booking_select_title') }}</h1>
+  <p class="page-sub">{{ t('booking_select_sub') }}</p>
+
+  <div class="booking-cards-grid big">
+    <a href="{{ url_for('booking_foods', food_type='veg') }}" class="booking-type-card veg-card big">
+      <div class="bt-icon big">🟢</div>
+      <h3>{{ t('booking_veg') }}</h3>
+      <p>{{ t('booking_veg_desc') }}</p>
+      <span class="bt-arrow">→</span>
+    </a>
+    <a href="{{ url_for('booking_foods', food_type='non_veg') }}" class="booking-type-card nonveg-card big">
+      <div class="bt-icon big">🔴</div>
+      <h3>{{ t('booking_nonveg') }}</h3>
+      <p>{{ t('booking_nonveg_desc') }}</p>
+      <span class="bt-arrow">→</span>
+    </a>
+    <a href="{{ url_for('booking_foods', food_type='both') }}" class="booking-type-card both-card big">
+      <div class="bt-icon big">🍽️</div>
+      <h3>{{ t('booking_both') }}</h3>
+      <p>{{ t('booking_both_desc') }}</p>
+      <span class="bt-arrow">→</span>
+    </a>
+  </div>
+
+  <div class="center-btn" style="margin-top:2rem">
+    <a href="{{ url_for('plate_catering') }}" class="btn-gold large">🍃 {{ t('nav_plate') }} →</a>
+  </div>
+</div>
+{% endblock %}

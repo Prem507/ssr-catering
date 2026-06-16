@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Order Confirmed - SSR Catering{% endblock %}
+{% block content %}
+<div class="confirm-page container">
+  {% if order %}
+  <div class="confirm-box">
+    <div class="confirm-icon">🎉</div>
+    <h1>Order Received!</h1>
+    <p class="confirm-sub">Thank you, <strong>{{ order.name }}</strong>! Your order <strong>#{{ order.id }}</strong> has been submitted. We will call you to confirm and discuss rates.</p>
+
+    <div class="order-summary-box">
+      <h3>Order Summary</h3>
+      <table class="summary-table">
+        <tr><td>Name</td><td>{{ order.name }}</td></tr>
+        <tr><td>Phone</td><td>{{ order.phone }}</td></tr>
+        <tr><td>Event Date</td><td>{{ order.event_date }}</td></tr>
+        <tr><td>Function</td><td>{{ order.event_type or "Not specified" }}</td></tr>
+        <tr><td>Guests</td><td>{{ order.guests or "Not specified" }}</td></tr>
+        {% if order.address %}<tr><td>Address</td><td>{{ order.address }}</td></tr>{% endif %}
+        {% if order.budget %}<tr><td>Your Budget</td><td>{{ order.budget }}</td></tr>{% endif %}
+        {% if order.event_pkg %}<tr><td>Package</td><td>{{ order.event_pkg.icon }} {{ order.event_pkg.name }}</td></tr>{% endif %}
+      </table>
+
+      {% if order.selected_items %}
+      <div class="confirm-items-section">
+        <strong>✅ Selected Items:</strong>
+        <div class="confirm-tags">
+          {% for n in order.selected_items %}<span class="confirm-tag">{{ n }}</span>{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if order.leaf_items %}
+      <div class="confirm-items-section">
+        <strong>🍃 Leaf Items:</strong>
+        <div class="confirm-tags">
+          {% for n in order.leaf_items %}<span class="confirm-tag leaf-tag-c">{{ n }}</span>{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if order.custom_items %}
+      <div class="confirm-items-section">
+        <strong>➕ Your Own Items:</strong>
+        <div class="confirm-tags">
+          {% for n in order.custom_items %}<span class="confirm-tag custom-tag-c">{{ n }}</span>{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if order.product_cart %}
+      <div class="confirm-items-section">
+        <strong>🛍️ Products:</strong>
+        <div class="confirm-tags">
+          {% for p in order.product_cart %}<span class="confirm-tag">{{ p.name }} × {{ p.qty }} = ₹{{ p.price * p.qty }}</span>{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if order.notes %}<p class="order-notes" style="margin-top:12px">📝 Notes: {{ order.notes }}</p>{% endif %}
+
+      <div class="confirm-total-note">
+        💰 <strong>Total / Rate:</strong> To be discussed and confirmed on call — no pricing fixed yet.
+        {% if order.budget %}<br>Your expected budget: <strong>{{ order.budget }}</strong>{% endif %}
+      </div>
+    </div>
+
+    <!-- WhatsApp CTA -->
+    <div class="whatsapp-cta">
+      <h3>📱 Confirm on WhatsApp</h3>
+      <p>Click below to send your order details to us on WhatsApp. We'll review and call you back!</p>
+      {% if wa_msg %}
+      <a href="https://wa.me/{{ wa_num }}?text={{ wa_msg | urlencode }}"
+         target="_blank" class="btn-whatsapp">
+        💬 Send Order on WhatsApp
+      </a>
+      {% else %}
+      <a href="https://wa.me/{{ wa_num }}" target="_blank" class="btn-whatsapp">
+        💬 Contact Us on WhatsApp
+      </a>
+      {% endif %}
+      <p class="wa-note">WhatsApp: <strong>+91 70945 44434</strong></p>
+    </div>
+
+    <div class="confirm-actions">
+      <a href="{{ url_for('home') }}" class="btn-secondary">← Back to Home</a>
+      <a href="{{ url_for('booking_select') }}" class="btn-primary">Place Another Order</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="confirm-box"><h2>Order not found</h2><a href="{{ url_for('home') }}" class="btn-primary">Home</a></div>
+  {% endif %}
+</div>
+{% endblock %}

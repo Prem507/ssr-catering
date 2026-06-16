@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Review - SSR Catering{% endblock %}
+{% block content %}
+<div class="review-page container">
+  <div class="review-card">
+    <div class="review-stars">⭐⭐⭐⭐⭐</div>
+    <h1>{{ t('review_title') }}</h1>
+    <p>{{ t('review_desc') }}</p>
+
+    <div class="qr-section">
+      <div class="qr-wrap">
+        <img src="{{ url_for('static', filename='images/review_qr.png') }}" alt="Google Review QR Code" class="qr-img">
+      </div>
+      <a href="https://g.page/r/ssr-catering/review" target="_blank" class="btn-gold">
+        {{ t('review_btn') }}
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

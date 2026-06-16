@@ -1,0 +1,36 @@
+[
+  {
+    "order_type": "Catering Booking (Veg)",
+    "food_pref": "veg",
+    "name": "prem",
+    "phone": "9444323289",
+    "event_date": "2026-06-26",
+    "event_type": "marriege",
+    "guests": 300,
+    "address": "puttur",
+    "budget": "6000",
+    "notes": "",
+    "selected_items": [
+      "Boiled Rice",
+      "Sambar",
+      "Rasam",
+      "Kootu (Mixed Veg)",
+      "Beans Poriyal",
+      "Avial",
+      "Payasam",
+      "Curd",
+      "Papad",
+      "Pickle"
+    ],
+    "custom_items": [
+      "laddu"
+    ],
+    "event_pkg": null,
+    "product_cart": [],
+    "leaf_items": [],
+    "total": 0,
+    "id": 1,
+    "timestamp": "16-06-2026 09:59",
+    "status": "Pending"
+  }
+]

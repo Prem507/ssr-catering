@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Products - SSR Catering{% endblock %}
+{% block content %}
+<div class="products-page container">
+  <h1 class="page-title">🛍️ Our Products</h1>
+  <p class="page-sub">Authentic homemade podis, pickles and appalams — direct from our kitchen to your home!</p>
+
+  <form method="POST" action="{{ url_for('buy_product') }}" id="productForm">
+    <input type="hidden" name="product_cart_data" id="product_cart_data" value="[]">
+
+    <!-- Floating Cart -->
+    <div class="prod-cart-float" id="prod-cart-float" style="display:none">
+      <h3>🛒 Your Cart <span id="prod-cart-count" class="cart-badge">0</span></h3>
+      <div id="prod-cart-list"></div>
+      <div class="prod-cart-total">Total: <strong id="prod-cart-total">₹0</strong></div>
+      <button type="button" class="btn-primary" onclick="showProductCheckout()">Proceed to Buy →</button>
+    </div>
+
+    {% set categories = products | groupby('category') %}
+    {% for cat_name, cat_products in categories %}
+    <div class="prod-section">
+      <h2 class="prod-section-title">
+        {% if cat_name == 'Powders' %}🌶️ Powders
+        {% elif cat_name == 'Pickles' %}🥭 Pickles
+        {% else %}🫓 Fried Appalam{% endif %}
+      </h2>
+      <div class="products-grid big">
+        {% for p in cat_products %}
+        <div class="product-card big-card" id="pc-{{ p.id }}">
+          <div class="prod-img big">{{ p.img }}</div>
+          <div class="prod-body">
+            <h4>{{ p.name }}</h4>
+            <p>{{ p.desc }}</p>
+            <p class="prod-unit">📦 {{ p.unit }}</p>
+          </div>
+          <div class="prod-footer">
+            <span class="prod-price">₹{{ p.price }}</span>
+            <div class="prod-qty-controls">
+              <button type="button" class="qty-btn" onclick="changeProdQty('{{ p.id }}','{{ p.name }}',{{ p.price }},-1)">-</button>
+              <span class="prod-qty-val" id="pqty-{{ p.id }}">0</span>
+              <button type="button" class="qty-btn" onclick="changeProdQty('{{ p.id }}','{{ p.name }}',{{ p.price }},1)">+</button>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+
+    <!-- Checkout Form -->
+    <div class="prod-checkout-form" id="prod-checkout" style="display:none">
+      <h2>📦 Complete Your Purchase</h2>
+      <div class="prod-checkout-inner">
+        <div class="prod-order-review" id="prod-order-review"></div>
+        <div class="form-box">
+          <div class="form-group"><label>Your Name *</label><input type="text" name="name" placeholder="Full name" required></div>
+          <div class="form-group"><label>Phone *</label><input type="tel" name="phone" placeholder="10-digit mobile" pattern="[0-9]{10}" required></div>
+          <div class="form-group"><label>Delivery Address *</label><textarea name="address" placeholder="Full delivery address with PIN code" rows="3" required></textarea></div>
+          <div class="form-group"><label>Notes</label><textarea name="notes" placeholder="Any special notes..." rows="2"></textarea></div>
+          <button type="submit" class="btn-submit btn-whatsapp" onclick="return prepareProdSubmit()">
+            📱 Place Order & Confirm on WhatsApp
+          </button>
+          <p class="form-note">After ordering, you'll be redirected to WhatsApp to confirm with us.</p>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var prodCart = {};
+
+function changeProdQty(id, name, price, delta) {
+  var qtyEl = document.getElementById('pqty-' + id);
+  var qty   = parseInt(qtyEl.textContent) + delta;
+  if (qty < 0) qty = 0;
+  qtyEl.textContent = qty;
+  var card = document.getElementById('pc-' + id);
+  if (qty === 0) { delete prodCart[id]; card.classList.remove('selected'); }
+  else           { prodCart[id] = {id:id,name:name,price:price,qty:qty}; card.classList.add('selected'); }
+  updateProdCart();
+}
+
+function updateProdCart() {
+  var items  = Object.values(prodCart);
+  var total  = items.reduce(function(s,i){ return s + i.price*i.qty; }, 0);
+  var floatEl = document.getElementById('prod-cart-float');
+  if (items.length === 0) { floatEl.style.display='none'; return; }
+  floatEl.style.display = 'block';
+  document.getElementById('prod-cart-count').textContent = items.length;
+  document.getElementById('prod-cart-list').innerHTML = items.map(function(i){
+    return '<div class="cart-row"><span>' + i.name + ' × ' + i.qty + '</span><span>₹' + (i.price*i.qty) + '</span></div>';
+  }).join('');
+  document.getElementById('prod-cart-total').textContent = '₹' + total.toLocaleString('en-IN');
+}
+
+function showProductCheckout() {
+  var items = Object.values(prodCart);
+  if (items.length === 0) { alert('Add at least one product!'); return; }
+  var total = items.reduce(function(s,i){ return s+i.price*i.qty; },0);
+  document.getElementById('prod-checkout').style.display='block';
+  document.getElementById('prod-order-review').innerHTML =
+    '<h3>Order Review</h3>' +
+    items.map(function(i){ return '<div class="cart-row"><span>' + i.name + ' × ' + i.qty + '</span><span>₹' + (i.price*i.qty) + '</span></div>'; }).join('') +
+    '<div class="cart-total"><strong>Total</strong><strong>₹' + total.toLocaleString('en-IN') + '</strong></div>';
+  document.getElementById('prod-checkout').scrollIntoView({behavior:'smooth'});
+}
+
+function prepareProdSubmit() {
+  var items = Object.values(prodCart);
+  if (items.length === 0) { alert('No products in cart!'); return false; }
+  document.getElementById('product_cart_data').value = JSON.stringify(items);
+  return true;
+}
+</script>
+{% endblock %}

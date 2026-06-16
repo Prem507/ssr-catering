@@ -1,0 +1,450 @@
+{% extends "base.html" %}
+{% block title %}Menu & Events Management - SSR Catering{% endblock %}
+{% block content %}
+<div class="admin-page container">
+  <div class="admin-header">
+    <h1 class="page-title">⚙️ Menu & Management</h1>
+    <a href="{{ url_for('admin') }}" class="btn-admin-nav">← Back to Orders</a>
+  </div>
+
+  <div class="tab-row">
+    <button class="tab-btn active" onclick="showTab('tab-menu', this)">🟢 Veg Menu</button>
+    <button class="tab-btn" onclick="showTab('tab-nonveg', this)">🔴 Non-Veg Menu</button>
+    <button class="tab-btn" onclick="showTab('tab-extras', this)">🍿 Extras</button>
+    <button class="tab-btn" onclick="showTab('tab-events', this)">🍃 Function Pkgs</button>
+    <button class="tab-btn" onclick="showTab('tab-products', this)">🛍️ Products</button>
+    <button class="tab-btn" onclick="showTab('tab-bookingfoods', this)">📋 Booking Foods</button>
+    <button class="tab-btn" onclick="showTab('tab-leafitems', this)">🍃 Leaf Items</button>
+  </div>
+
+  <!-- VEG MENU TAB -->
+  <div id="tab-menu" class="tab-content active">
+    <p class="tab-desc">Manage veg food items (up to 10+). Admin controls all veg dishes.</p>
+    <div id="veg-editor">
+      {% for cat in menu %}{% if cat.type == 'veg' or 'Veg Items' in cat.category %}
+      <div class="cat-badge veg-badge-admin">🟢 {{ cat.category }}</div>
+      <div class="dishes-list" id="dishes-veg">
+        {% for d in cat.dishes %}
+        <div class="dish-row">
+          <div class="dish-fields">
+            <input class="dish-name" value="{{ d.name }}" placeholder="Dish name">
+            <input class="dish-price" type="number" value="{{ d.price }}" placeholder="Price ₹">
+            <input class="dish-desc" value="{{ d.desc }}" placeholder="Description">
+            <select class="dish-type"><option value="veg" {% if d.type=='veg' %}selected{% endif %}>Veg</option><option value="non_veg">Non-Veg</option></select>
+          </div>
+          <button type="button" class="btn-del-dish" onclick="this.closest('.dish-row').remove()">✕</button>
+        </div>
+        {% endfor %}
+      </div>
+      <button type="button" class="btn-add-dish" onclick="addDishToSection('dishes-veg','veg')">+ Add Veg Item</button>
+      {% break %}{% endif %}{% endfor %}
+    </div>
+    <div class="menu-actions">
+      <button type="button" class="btn-save-menu" onclick="saveAllMenu()">💾 Save Veg Menu</button>
+    </div>
+    <div id="menu-save-msg" class="save-msg"></div>
+  </div>
+
+  <!-- NON-VEG TAB -->
+  <div id="tab-nonveg" class="tab-content" style="display:none">
+    <p class="tab-desc">Manage non-veg food items. Admin controls all non-veg dishes.</p>
+    <div id="nonveg-editor">
+      {% for cat in menu %}{% if cat.type == 'non_veg' or 'Non-Veg' in cat.category %}
+      <div class="cat-badge nonveg-badge-admin">🔴 {{ cat.category }}</div>
+      <div class="dishes-list" id="dishes-nonveg">
+        {% for d in cat.dishes %}
+        <div class="dish-row">
+          <div class="dish-fields">
+            <input class="dish-name" value="{{ d.name }}" placeholder="Dish name">
+            <input class="dish-price" type="number" value="{{ d.price }}" placeholder="Price ₹">
+            <input class="dish-desc" value="{{ d.desc }}" placeholder="Description">
+            <select class="dish-type"><option value="non_veg" selected>Non-Veg</option><option value="veg">Veg</option></select>
+          </div>
+          <button type="button" class="btn-del-dish" onclick="this.closest('.dish-row').remove()">✕</button>
+        </div>
+        {% endfor %}
+      </div>
+      <button type="button" class="btn-add-dish" onclick="addDishToSection('dishes-nonveg','non_veg')">+ Add Non-Veg Item</button>
+      {% break %}{% endif %}{% endfor %}
+    </div>
+    <div class="menu-actions">
+      <button type="button" class="btn-save-menu" onclick="saveAllMenu()">💾 Save Non-Veg Menu</button>
+    </div>
+  </div>
+
+  <!-- EXTRAS TAB -->
+  <div id="tab-extras" class="tab-content" style="display:none">
+    <p class="tab-desc">Manage snacks and extra items.</p>
+    <div id="extras-editor">
+      {% for cat in menu %}{% if 'Extra' in cat.category or 'Snack' in cat.category %}
+      <div class="cat-badge">{{ cat.category }}</div>
+      <div class="dishes-list" id="dishes-extras">
+        {% for d in cat.dishes %}
+        <div class="dish-row">
+          <div class="dish-fields">
+            <input class="dish-name" value="{{ d.name }}" placeholder="Name">
+            <input class="dish-price" type="number" value="{{ d.price }}" placeholder="Price ₹">
+            <input class="dish-desc" value="{{ d.desc }}" placeholder="Description">
+            <select class="dish-type"><option value="veg" {% if d.type=='veg' %}selected{% endif %}>Veg</option><option value="non_veg">Non-Veg</option></select>
+          </div>
+          <button type="button" class="btn-del-dish" onclick="this.closest('.dish-row').remove()">✕</button>
+        </div>
+        {% endfor %}
+      </div>
+      <button type="button" class="btn-add-dish" onclick="addDishToSection('dishes-extras','veg')">+ Add Item</button>
+      {% break %}{% endif %}{% endfor %}
+    </div>
+    <div class="menu-actions"><button type="button" class="btn-save-menu" onclick="saveAllMenu()">💾 Save Extras</button></div>
+  </div>
+
+  <!-- EVENTS TAB -->
+  <div id="tab-events" class="tab-content" style="display:none">
+    <p class="tab-desc">Manage function packages and banana leaf contents.</p>
+    <div id="events-editor">
+      {% for ev_idx in range(events|length) %}{% set ev = events[ev_idx] %}
+      <div class="ev-block" data-ev="{{ ev_idx }}">
+        <div class="ev-block-header">
+          <span>{{ ev.icon }}</span>
+          <input class="ev-name-input" value="{{ ev.name }}" placeholder="Event name">
+          <input class="ev-price-input" type="number" value="{{ ev.price_per_head }}" placeholder="₹/head" style="width:90px">
+          <input class="ev-desc-input" value="{{ ev.desc }}" placeholder="Description">
+          <button type="button" class="btn-del-cat" onclick="this.closest('.ev-block').remove()">✕</button>
+        </div>
+        <div class="leaf-items-editor">
+          <p class="leaf-intro">Leaf items:</p>
+          <div class="leaf-rows" id="leaf-{{ ev_idx }}">
+            {% for li_idx in range(ev.leaf_items|length) %}{% set li = ev.leaf_items[li_idx] %}
+            <div class="dish-row">
+              <div class="dish-fields">
+                <input class="leaf-item-name" value="{{ li.item }}" placeholder="Item">
+                <input class="leaf-item-qty" type="number" step="0.01" value="{{ li.qty_per_head }}" placeholder="Qty/head" style="width:80px">
+                <input class="leaf-item-unit" value="{{ li.unit }}" placeholder="unit" style="width:60px">
+              </div>
+              <button type="button" class="btn-del-dish" onclick="this.closest('.dish-row').remove()">✕</button>
+            </div>
+            {% endfor %}
+          </div>
+          <button type="button" class="btn-add-dish" onclick="addLeafItem('leaf-{{ ev_idx }}')">+ Add Leaf Item</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="menu-actions">
+      <button type="button" class="btn-add-category" onclick="addEvent()">+ Add Event Package</button>
+      <button type="button" class="btn-save-menu" onclick="saveEvents()">💾 Save Events</button>
+    </div>
+    <div id="events-save-msg" class="save-msg"></div>
+  </div>
+
+  <!-- PRODUCTS TAB -->
+  <div id="tab-products" class="tab-content" style="display:none">
+    <p class="tab-desc">Manage your home products (powders, pickles, appalams).</p>
+    <div id="products-editor">
+      {% for p in products %}
+      <div class="dish-row">
+        <div class="dish-fields">
+          <input class="dish-name" value="{{ p.name }}" placeholder="Product name">
+          <input class="dish-price" type="number" value="{{ p.price }}" placeholder="Price ₹">
+          <input class="dish-desc" value="{{ p.desc }}" placeholder="Description">
+          <select class="dish-type prod-cat-sel">
+            <option {% if p.category=='Powders' %}selected{% endif %}>Powders</option>
+            <option {% if p.category=='Pickles' %}selected{% endif %}>Pickles</option>
+            <option {% if p.category=='Fried Appalam' %}selected{% endif %}>Fried Appalam</option>
+          </select>
+          <input class="dish-desc" value="{{ p.unit }}" placeholder="Unit (e.g. 250g)" style="width:80px">
+          <input class="dish-desc" value="{{ p.img }}" placeholder="Emoji" style="width:55px">
+        </div>
+        <button type="button" class="btn-del-dish" onclick="this.closest('.dish-row').remove()">✕</button>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="menu-actions">
+      <button type="button" class="btn-add-category" onclick="addProduct()">+ Add Product</button>
+      <button type="button" class="btn-save-menu" onclick="saveProducts()">💾 Save Products</button>
+    </div>
+    <div id="products-save-msg" class="save-msg"></div>
+  </div>
+
+  <!-- BOOKING FOODS TAB (Veg/Non-Veg/Both Catering Booking page items) -->
+  <div id="tab-bookingfoods" class="tab-content" style="display:none">
+    <p class="tab-desc">Manage the food items shown on the Catering Booking pages (Veg / Non-Veg / Both), and the "Random Food" suggestion pool.</p>
+
+    <div class="cat-badge veg-badge-admin">🟢 Veg Items (Catering Booking)</div>
+    <div class="dishes-list" id="bf-veg">
+      {% for item in booking_foods.veg %}
+      <div class="dish-row">
+        <div class="dish-fields">
+          <input class="dish-name" value="{{ item.name }}" placeholder="Item name">
+          <input class="dish-price" type="number" value="{{ item.price }}" placeholder="Price ₹">
+          <select class="dish-type bf-unit"><option {% if item.unit=='kg' %}selected{% endif %}>kg</option><option {% if item.unit=='litre' %}selected{% endif %}>litre</option><option {% if item.unit=='piece' %}selected{% endif %}>piece</option></select>
+        </div>
+        <button type="button" class="btn-del-dish" onclick="this.closest('.dish-row').remove()">✕</button>
+      </div>
+      {% endfor %}
+    </div>
+    <button type="button" class="btn-add-dish" onclick="addBookingFood('bf-veg')">+ Add Veg Item</button>
+
+    <div class="cat-badge nonveg-badge-admin" style="margin-top:1.5rem">🔴 Non-Veg Items (Catering Booking)</div>
+    <div class="dishes-list" id="bf-nonveg">
+      {% for item in booking_foods.non_veg %}
+      <div class="dish-row">
+        <div class="dish-fields">
+          <input class="dish-name" value="{{ item.name }}" placeholder="Item name">
+          <input class="dish-price" type="number" value="{{ item.price }}" placeholder="Price ₹">
+          <select class="dish-type bf-unit"><option {% if item.unit=='kg' %}selected{% endif %}>kg</option><option {% if item.unit=='litre' %}selected{% endif %}>litre</option><option {% if item.unit=='piece' %}selected{% endif %}>piece</option></select>
+        </div>
+        <button type="button" class="btn-del-dish" onclick="this.closest('.dish-row').remove()">✕</button>
+      </div>
+      {% endfor %}
+    </div>
+    <button type="button" class="btn-add-dish" onclick="addBookingFood('bf-nonveg')">+ Add Non-Veg Item</button>
+
+
+
+    <div class="menu-actions">
+      <button type="button" class="btn-save-menu" onclick="saveBookingFoods()">💾 Save Booking Foods</button>
+    </div>
+    <div id="bookingfoods-save-msg" class="save-msg"></div>
+  </div>
+
+  <!-- LEAF ITEMS TAB (Per-Leaf Catering defaults) -->
+  <div id="tab-leafitems" class="tab-content" style="display:none">
+    <p class="tab-desc">Manage default leaf items shown on the Per-Leaf Catering page. No prices here — customers fill these in, you price each order individually under "Set Price".</p>
+    <div class="leaf-items-editor">
+      <div class="leaf-rows" id="li-rows">
+        {% for li in leaf_items %}
+        <div class="dish-row">
+          <div class="dish-fields">
+            <input class="leaf-item-name" value="{{ li.item }}" placeholder="Item name">
+            <input class="leaf-item-qty" type="number" step="0.01" value="{{ li.qty_per_head }}" placeholder="Qty/head" style="width:80px">
+            <select class="leaf-item-unit" style="width:75px">
+              <option {% if li.unit=='kg' %}selected{% endif %}>kg</option>
+              <option {% if li.unit=='litre' %}selected{% endif %}>litre</option>
+              <option {% if li.unit=='pieces' %}selected{% endif %}>pieces</option>
+              <option {% if li.unit=='piece' %}selected{% endif %}>piece</option>
+            </select>
+          </div>
+          <button type="button" class="btn-del-dish" onclick="this.closest('.dish-row').remove()">✕</button>
+        </div>
+        {% endfor %}
+      </div>
+      <button type="button" class="btn-add-dish" onclick="addLeafItem('li-rows')">+ Add Leaf Item</button>
+    </div>
+    <div class="menu-actions">
+      <button type="button" class="btn-save-menu" onclick="saveLeafItems()">💾 Save Leaf Items</button>
+    </div>
+    <div id="leafitems-save-msg" class="save-msg"></div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(function(t){ t.style.display='none'; t.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById(id).style.display='block';
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function addDishToSection(sectionId, type) {
+  var section = document.getElementById(sectionId);
+  var row = document.createElement('div'); row.className='dish-row';
+  row.innerHTML='<div class="dish-fields">'+
+    '<input class="dish-name" placeholder="Dish name">'+
+    '<input class="dish-price" type="number" placeholder="Price ₹">'+
+    '<input class="dish-desc" placeholder="Description">'+
+    '<select class="dish-type"><option value="veg" '+(type==='veg'?'selected':'')+'>Veg</option><option value="non_veg" '+(type==='non_veg'?'selected':'')+'>Non-Veg</option></select>'+
+    '</div><button type="button" class="btn-del-dish" onclick="this.closest(\'.dish-row\').remove()">✕</button>';
+  section.appendChild(row);
+}
+
+function addLeafItem(sectionId) {
+  var section = document.getElementById(sectionId);
+  var row = document.createElement('div'); row.className='dish-row';
+  row.innerHTML='<div class="dish-fields">'+
+    '<input class="leaf-item-name" placeholder="Item name">'+
+    '<input class="leaf-item-qty" type="number" step="0.01" value="0.1" placeholder="Qty/head" style="width:80px">'+
+    '<input class="leaf-item-unit" value="kg" placeholder="unit" style="width:60px">'+
+    '</div><button type="button" class="btn-del-dish" onclick="this.closest(\'.dish-row\').remove()">✕</button>';
+  section.appendChild(row);
+}
+
+function addEvent() {
+  var div=document.createElement('div'); div.className='ev-block'; 
+  div.innerHTML='<div class="ev-block-header"><span>🎉</span><input class="ev-name-input" placeholder="Event name"><input class="ev-price-input" type="number" placeholder="₹/head" style="width:90px"><input class="ev-desc-input" placeholder="Description"><button type="button" class="btn-del-cat" onclick="this.closest(\'.ev-block\').remove()">✕</button></div><div class="leaf-items-editor"><div class="leaf-rows"></div><button type="button" class="btn-add-dish" onclick="addLeafItem(this.previousElementSibling.id)">+ Add Leaf Item</button></div>';
+  document.getElementById('events-editor').appendChild(div);
+}
+
+function addWorkerBlock() {
+  var div=document.createElement('div'); div.className='ev-block worker-block';
+  div.innerHTML='<div class="ev-block-header"><span>👷</span><input class="ev-name-input" placeholder="Package name"><input class="ev-price-input" type="number" placeholder="₹ total" style="width:100px"><input class="ev-price-input" type="number" value="2" placeholder="# workers" style="width:80px"><input class="ev-desc-input" placeholder="Description"><button type="button" class="btn-del-cat" onclick="this.closest(\'.ev-block\').remove()">✕</button></div><div class="includes-editor"><div class="includes-rows"></div><button type="button" class="btn-add-dish" onclick="addInclude(this)">+ Add Include</button></div>';
+  document.getElementById('workers-editor').appendChild(div);
+}
+
+function addInclude(btn) {
+  var rows=btn.previousElementSibling;
+  var row=document.createElement('div'); row.className='dish-row';
+  row.innerHTML='<input class="dish-name" placeholder="Include item"><button type="button" class="btn-del-dish" onclick="this.closest(\'.dish-row\').remove()">✕</button>';
+  rows.appendChild(row);
+}
+
+function addProduct() {
+  var row=document.createElement('div'); row.className='dish-row';
+  row.innerHTML='<div class="dish-fields"><input class="dish-name" placeholder="Product name"><input class="dish-price" type="number" placeholder="Price ₹"><input class="dish-desc" placeholder="Description"><select class="dish-type prod-cat-sel"><option>Powders</option><option>Pickles</option><option>Fried Appalam</option></select><input class="dish-desc" placeholder="Unit" style="width:80px"><input class="dish-desc" placeholder="Emoji" style="width:55px"></div><button type="button" class="btn-del-dish" onclick="this.closest(\'.dish-row\').remove()">✕</button>';
+  document.getElementById('products-editor').appendChild(row);
+}
+
+// ── Save All Menu ──
+function saveAllMenu() {
+  var menuData = [];
+  // Veg
+  var vegDishes = collectDishes('dishes-veg','veg');
+  if(vegDishes.length) menuData.push({category:'🟢 Veg Items',type:'veg',dishes:vegDishes});
+  // Non-veg
+  var nvDishes = collectDishes('dishes-nonveg','non_veg');
+  if(nvDishes.length) menuData.push({category:'🔴 Non-Veg Items',type:'non_veg',dishes:nvDishes});
+  // Extras
+  var exDishes = collectDishes('dishes-extras','veg');
+  if(exDishes.length) menuData.push({category:'🍿 Snacks & Extras',type:'veg',dishes:exDishes});
+
+  fetch('/admin/menu/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(menuData)})
+    .then(function(r){return r.json();})
+    .then(function(d){showMsg('menu-save-msg','✅ Menu saved!');});
+}
+
+function collectDishes(sectionId, defaultType) {
+  var el = document.getElementById(sectionId);
+  if(!el) return [];
+  var rows = el.querySelectorAll('.dish-row');
+  var dishes = [];
+  rows.forEach(function(row) {
+    var name  = row.querySelector('.dish-name')?.value?.trim();
+    var price = parseInt(row.querySelector('.dish-price')?.value) || 0;
+    var desc  = row.querySelector('.dish-desc')?.value?.trim() || '';
+    var type  = row.querySelector('.dish-type')?.value || defaultType;
+    if(name) dishes.push({name:name,price:price,desc:desc,type:type,grocery:{}});
+  });
+  return dishes;
+}
+
+function saveEvents() {
+  var blocks = document.querySelectorAll('#events-editor .ev-block');
+  var events = [];
+  blocks.forEach(function(b,idx) {
+    var name    = b.querySelector('.ev-name-input')?.value?.trim();
+    var price   = parseInt(b.querySelector('.ev-price-input')?.value) || 0;
+    var desc    = b.querySelector('.ev-desc-input')?.value?.trim() || '';
+    var leafRows= b.querySelectorAll('.dish-row');
+    var leaf = [];
+    leafRows.forEach(function(r){
+      var n=r.querySelector('.leaf-item-name')?.value?.trim();
+      var q=parseFloat(r.querySelector('.leaf-item-qty')?.value)||0;
+      var u=r.querySelector('.leaf-item-unit')?.value||'kg';
+      if(n) leaf.push({item:n,qty_per_head:q,unit:u});
+    });
+    if(name) events.push({id:'ev_'+idx,name:name,icon:'🎉',color:'#c8963e',desc:desc,leaf_items:leaf,price_per_head:price});
+  });
+  fetch('/admin/events/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(events)})
+    .then(function(r){return r.json();})
+    .then(function(){ showMsg('events-save-msg','✅ Events saved!'); });
+}
+
+function saveWorkers() {
+  var blocks = document.querySelectorAll('#workers-editor .worker-block');
+  var workers = [];
+  blocks.forEach(function(b,idx) {
+    var inputs  = b.querySelectorAll('.ev-block-header input');
+    var name    = inputs[0]?.value?.trim();
+    var price   = parseInt(inputs[1]?.value) || 0;
+    var numW    = parseInt(inputs[2]?.value) || 2;
+    var desc    = inputs[3]?.value?.trim() || '';
+    var incRows = b.querySelectorAll('.includes-rows .dish-row input');
+    var includes= Array.from(incRows).map(function(i){return i.value.trim();}).filter(Boolean);
+    if(name) workers.push({id:'w'+idx,name:name,workers:numW,price:price,desc:desc,includes:includes});
+  });
+  fetch('/admin/workers/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(workers)})
+    .then(function(r){return r.json();})
+    .then(function(){ showMsg('workers-save-msg','✅ Workers saved!'); });
+}
+
+function saveProducts() {
+  var rows = document.querySelectorAll('#products-editor .dish-row');
+  var products = [];
+  rows.forEach(function(r,idx){
+    var fields = r.querySelectorAll('input,select');
+    var name   = fields[0]?.value?.trim();
+    var price  = parseInt(fields[1]?.value)||0;
+    var desc   = fields[2]?.value?.trim()||'';
+    var cat    = fields[3]?.value||'Powders';
+    var unit   = fields[4]?.value?.trim()||'';
+    var img    = fields[5]?.value?.trim()||'🛍️';
+    if(name) products.push({id:'p'+idx,category:cat,name:name,price:price,desc:desc,unit:unit,img:img});
+  });
+  fetch('/admin/products/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(products)})
+    .then(function(r){return r.json();})
+    .then(function(){ showMsg('products-save-msg','✅ Products saved!'); });
+}
+
+function showMsg(id,msg){
+  var el=document.getElementById(id);
+  if(el){el.textContent=msg;el.style.display='block';setTimeout(function(){el.style.display='none';},3000);}
+}
+
+// ── Booking Foods (Catering Booking page items) ──
+function addBookingFood(sectionId) {
+  var section = document.getElementById(sectionId);
+  var row = document.createElement('div'); row.className='dish-row';
+  row.innerHTML='<div class="dish-fields">'+
+    '<input class="dish-name" placeholder="Item name">'+
+    '<input class="dish-price" type="number" placeholder="Price ₹">'+
+    '<select class="dish-type bf-unit"><option>kg</option><option>litre</option><option>piece</option></select>'+
+    '</div><button type="button" class="btn-del-dish" onclick="this.closest(\'.dish-row\').remove()">✕</button>';
+  section.appendChild(row);
+}
+
+function collectBookingFoodRows(sectionId) {
+  var el = document.getElementById(sectionId);
+  var rows = el.querySelectorAll('.dish-row');
+  var items = [];
+  rows.forEach(function(row) {
+    var name  = row.querySelector('.dish-name')?.value?.trim();
+    var price = parseFloat(row.querySelector('.dish-price')?.value) || 0;
+    var unit  = row.querySelector('.bf-unit')?.value || 'kg';
+    if(name) items.push({name:name, price:price, unit:unit});
+  });
+  return items;
+}
+
+function saveBookingFoods() {
+  var data = {
+    veg: collectBookingFoodRows('bf-veg'),
+    non_veg: collectBookingFoodRows('bf-nonveg'),
+    random_pool: {
+      veg: collectBookingFoodRows('bf-random-veg'),
+      non_veg: collectBookingFoodRows('bf-random-nonveg')
+    }
+  };
+  fetch('/admin/booking-foods/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+    .then(function(r){return r.json();})
+    .then(function(){ showMsg('bookingfoods-save-msg','✅ Booking foods saved!'); });
+}
+
+// ── Leaf Items (Per-Leaf Catering defaults) ──
+function saveLeafItems() {
+  var rows = document.querySelectorAll('#li-rows .dish-row');
+  var items = [];
+  rows.forEach(function(row) {
+    var name = row.querySelector('.leaf-item-name')?.value?.trim();
+    var qty  = parseFloat(row.querySelector('.leaf-item-qty')?.value) || 0;
+    var unit = row.querySelector('.leaf-item-unit')?.value || 'kg';
+    if(name) items.push({item:name, qty_per_head:qty, unit:unit});
+  });
+  fetch('/admin/leaf-items/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(items)})
+    .then(function(r){return r.json();})
+    .then(function(){ showMsg('leafitems-save-msg','✅ Leaf items saved!'); });
+}
+</script>
+{% endblock %}

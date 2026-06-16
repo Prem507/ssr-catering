@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}SSR Catering Service - Divine Dining Experience{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <div class="hero-content">
+    <img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="SSR Catering Logo" class="hero-logo">
+    <h1 class="hero-title">{{ t('home_hero_title') }}</h1>
+    <p class="hero-subtitle">{{ t('home_hero_subtitle') }}</p>
+    <p class="hero-desc">{{ t('home_hero_desc') }}</p>
+    <div class="hero-btns">
+      <a href="{{ url_for('booking_select') }}" class="btn-primary">🍽️ {{ t('nav_booking') }}</a>
+      <a href="{{ url_for('plate_catering') }}" class="btn-gold">🍃 {{ t('nav_plate') }}</a>
+      <a href="{{ url_for('products') }}" class="btn-secondary">🛍️ {{ t('nav_products') }}</a>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ HOME MADE PRODUCTS (FIRST) ════════════ -->
+<section class="products-section" id="products">
+  <div class="container">
+    <h2 class="section-title">{{ t('home_products_title') }}</h2>
+    <p class="section-sub">{{ t('home_products_sub') }}</p>
+
+    {% set categories = products | groupby('category') %}
+    {% for cat_name, cat_products in categories %}
+    <div class="prod-category-block">
+      <h3 class="prod-cat-heading">
+        {% if cat_name == 'Powders' %}🌶️{% elif cat_name == 'Pickles' %}🥭{% else %}🫓{% endif %}
+        {{ cat_name }}
+      </h3>
+      <div class="products-grid">
+        {% for p in cat_products %}
+        <div class="product-card">
+          <div class="prod-img">{{ p.img }}</div>
+          <div class="prod-body">
+            <h4>{{ p.name }}</h4>
+            <p>{{ p.desc }}</p>
+            <p class="prod-unit">📦 {{ p.unit }}</p>
+          </div>
+          <div class="prod-footer">
+            <span class="prod-price">₹{{ p.price }}</span>
+            <a href="{{ url_for('products') }}" class="btn-sm">{{ t('btn_buy_now') }}</a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+    <div class="center-btn">
+      <a href="{{ url_for('products') }}" class="btn-gold large">{{ t('nav_products') }} →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ CATERING BOOKING (Veg / Non-Veg / Both) ════════════ -->
+<section class="booking-cta-section" id="booking">
+  <div class="container">
+    <h2 class="section-title">{{ t('home_booking_title') }}</h2>
+    <p class="section-sub">{{ t('home_booking_sub') }}</p>
+    <div class="booking-cards-grid">
+      <a href="{{ url_for('booking_foods', food_type='veg') }}" class="booking-type-card veg-card">
+        <div class="bt-icon">🟢</div>
+        <h3>{{ t('booking_veg') }}</h3>
+        <p>{{ t('booking_veg_desc') }}</p>
+      </a>
+      <a href="{{ url_for('booking_foods', food_type='non_veg') }}" class="booking-type-card nonveg-card">
+        <div class="bt-icon">🔴</div>
+        <h3>{{ t('booking_nonveg') }}</h3>
+        <p>{{ t('booking_nonveg_desc') }}</p>
+      </a>
+      <a href="{{ url_for('booking_foods', food_type='both') }}" class="booking-type-card both-card">
+        <div class="bt-icon">🍽️</div>
+        <h3>{{ t('booking_both') }}</h3>
+        <p>{{ t('booking_both_desc') }}</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ PER-LEAF CATERING ════════════ -->
+<section class="plate-cta-section" id="plate-catering">
+  <div class="container plate-cta-inner">
+    <div class="plate-cta-icon">🍃</div>
+    <div class="plate-cta-text">
+      <h2>{{ t('home_plate_title') }}</h2>
+      <p>{{ t('home_plate_sub') }}</p>
+    </div>
+    <a href="{{ url_for('plate_catering') }}" class="btn-gold large">{{ t('btn_book_now') }} →</a>
+  </div>
+</section>
+
+<section class="features">
+  <div class="container">
+    <h2 class="section-title">Why Choose SSR?</h2>
+    <div class="features-grid">
+      <div class="feature-card"><span class="feature-icon">🍃</span><h3>Banana Leaf Feast</h3><p>Traditional South Indian sadhya served on fresh banana leaf</p></div>
+      <div class="feature-card"><span class="feature-icon">👨‍🍳</span><h3>Expert Cooks</h3><p>Traditional recipes prepared by experienced cooks</p></div>
+      <div class="feature-card"><span class="feature-icon">🎉</span><h3>All Functions</h3><p>Marriage, birthday, house warming, corporate & more</p></div>
+      <div class="feature-card"><span class="feature-icon">🌶️</span><h3>Home Products</h3><p>Authentic podis, pickles & fried appalams — order online</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- Event Packages -->
+<section class="events-section" id="events">
+  <div class="container">
+    <h2 class="section-title">{{ t('home_events_title') }}</h2>
+    <p class="section-sub">Complete banana leaf meal packages for every occasion</p>
+    <div class="events-grid">
+      {% for ev in events %}
+      <div class="event-card" style="--ev-color: {{ ev.color }}">
+        <div class="ev-icon">{{ ev.icon }}</div>
+        <h3>{{ ev.name }}</h3>
+        <p class="ev-desc">{{ ev.desc }}</p>
+        <div class="ev-leaf-preview">
+          <strong>🍃 On the leaf:</strong>
+          <ul>
+            {% for li in ev.leaf_items[:5] %}<li>{{ li.item }}</li>{% endfor %}
+            {% if ev.leaf_items|length > 5 %}<li class="more">+ {{ ev.leaf_items|length - 5 }} more...</li>{% endif %}
+          </ul>
+        </div>
+        <div class="ev-footer">
+          <span class="ev-price">₹{{ ev.price_per_head }} / head</span>
+          <a href="{{ url_for('order') }}?event={{ ev.id }}" class="btn-sm">{{ t('btn_book_now') }}</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+
+
+<section class="cta-section">
+  <div class="container cta-inner">
+    <div><h2>Ready to book SSR Catering?</h2><p>Fill our simple form — we'll call you within 2 hours!</p></div>
+    <a href="{{ url_for('booking_select') }}" class="btn-primary large">📋 {{ t('btn_book_now') }}</a>
+  </div>
+</section>
+
+<section class="review-cta">
+  <div class="container review-inner">
+    <span class="star-row">⭐⭐⭐⭐⭐</span>
+    <h2>{{ t('review_title') }}</h2>
+    <p>{{ t('review_desc') }}</p>
+    <a href="{{ url_for('review') }}" class="btn-gold">{{ t('review_btn') }}</a>
+  </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Hire Workers - SSR Catering{% endblock %}
+{% block content %}
+<div class="workers-page container">
+  <h1 class="page-title">👷 Hire Our Cooks & Workers</h1>
+  <p class="page-sub">Send our trained catering team to your venue. You handle the venue, we handle the cooking!</p>
+
+  <div class="workers-how">
+    <div class="how-step"><span class="how-num">1</span><h4>Choose a Package</h4><p>Pick the right team size for your event</p></div>
+    <div class="how-arrow">→</div>
+    <div class="how-step"><span class="how-num">2</span><h4>We Come to You</h4><p>Our cooks arrive at your venue on time</p></div>
+    <div class="how-arrow">→</div>
+    <div class="how-step"><span class="how-num">3</span><h4>You Provide Ingredients</h4><p>You arrange raw materials, we cook them fresh</p></div>
+    <div class="how-arrow">→</div>
+    <div class="how-step"><span class="how-num">4</span><h4>Fixed Rate</h4><p>No surprises — fixed price per package</p></div>
+  </div>
+
+  <div class="workers-grid big">
+    {% for w in workers %}
+    <div class="worker-card big-worker">
+      <div class="worker-badge">{{ w.workers }} Workers</div>
+      <div class="worker-icon-big">👨‍🍳</div>
+      <h3>{{ w.name }}</h3>
+      <p class="worker-desc">{{ w.desc }}</p>
+      <ul class="worker-includes">
+        {% for inc in w.includes %}<li>✓ {{ inc }}</li>{% endfor %}
+      </ul>
+      <div class="worker-footer big">
+        <span class="worker-price big">₹{{ "{:,}".format(w.price) }}</span>
+        <a href="{{ url_for('order') }}?worker={{ w.id }}" class="btn-primary">Book This Team</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="workers-note">
+    <h3>📋 Important Notes</h3>
+    <ul>
+      <li>Raw ingredients, gas, and cooking utensils are to be arranged by the client</li>
+      <li>Workers will arrive 2 hours before the event start time</li>
+      <li>Advance booking required at least 3 days before the event</li>
+      <li>For custom team sizes, <a href="https://wa.me/917094544434" target="_blank">WhatsApp us</a></li>
+    </ul>
+  </div>
+
+  <div class="center-btn" style="margin-top:2rem">
+    <a href="{{ url_for('order') }}" class="btn-primary large">📋 Book Now with Full Order</a>
+    <a href="https://wa.me/917094544434?text=Hi%20SSR%20Catering%2C%20I%20want%20to%20hire%20workers%20for%20my%20event" target="_blank" class="btn-whatsapp large">💬 WhatsApp for Custom Booking</a>
+  </div>
+</div>
+{% endblock %}
